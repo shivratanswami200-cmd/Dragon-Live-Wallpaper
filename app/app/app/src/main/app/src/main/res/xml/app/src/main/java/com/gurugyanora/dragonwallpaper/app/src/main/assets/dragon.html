@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Transparent Analog Clock</title>
+<title>Analog Clock Live Wallpaper</title>
 <style>
   * {
     box-sizing: border-box;
@@ -17,20 +17,34 @@
   html, body {
     width: 100%;
     height: 100%;
-    background: transparent !important;
     overflow: hidden;
     touch-action: none;
-    font-family: Georgia, 'Times New Roman', serif;
+    background: #dcdcdc;
   }
 
+  /* Soft Neutral Background matching the original image tone (prevents pure harsh white) */
+  #bg-wallpaper {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at 50% 42%, #ececec 0%, #dcdcdc 65%, #cfcfcf 100%);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    z-index: 1;
+  }
+
+  /* Draggable & Resizable Clock Container */
   #clock-wrapper {
     position: absolute;
     left: 50%;
-    top: 38%;
-    width: 280px;
-    height: 280px;
+    top: 42%;
+    width: 300px;
+    height: 300px;
     transform: translate(-50%, -50%);
     will-change: transform, left, top, width, height;
+    z-index: 10;
     cursor: grab;
   }
 
@@ -43,103 +57,132 @@
     height: 100%;
     display: block;
     overflow: visible;
-    filter: drop-shadow(3px 6px 5px rgba(0, 0, 0, 0.38));
   }
 
   .num-text {
     font-family: Georgia, 'Times New Roman', serif;
     font-weight: 700;
-    font-size: 38px;
-    fill: #0d0d0d;
+    font-size: 37px;
+    fill: #0b0b0b;
     text-anchor: middle;
     dominant-baseline: central;
   }
 
-  /* Minimal Floating Control Bar */
+  /* Setup Controls (Hidden completely on Main Home Screen) */
   #controls {
     position: fixed;
-    bottom: 24px;
+    bottom: 26px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 14px;
-    background: rgba(20, 20, 20, 0.78);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border-radius: 30px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    gap: 8px;
+    padding: 8px 12px;
+    background: rgba(20, 20, 20, 0.86);
+    border-radius: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
     color: #fff;
     font-family: system-ui, -apple-system, sans-serif;
-    font-size: 13px;
-    z-index: 999;
-    transition: opacity 0.25s ease, transform 0.25s ease;
+    font-size: 12px;
+    z-index: 9999;
+    white-space: nowrap;
   }
 
   #controls.hidden {
-    opacity: 0;
-    pointer-events: none;
-    transform: translate(-50%, 20px);
+    display: none !important;
   }
 
-  #size-slider {
-    width: 120px;
-    accent-color: #e61c1c;
+  .ctrl-btn {
+    background: #2c2c2e;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 6px 11px;
+    border-radius: 18px;
+    font-weight: 600;
+    font-size: 12px;
     cursor: pointer;
   }
 
   #lock-btn {
-    background: #e61c1c;
-    color: #fff;
-    border: none;
-    padding: 5px 12px;
-    border-radius: 16px;
-    font-weight: 600;
-    font-size: 12px;
+    background: #e11919;
+    border-color: #e11919;
+  }
+
+  #size-slider {
+    width: 95px;
+    accent-color: #e11919;
     cursor: pointer;
+  }
+
+  #file-input {
+    display: none !important;
   }
 </style>
 </head>
 <body>
 
+<div id="bg-wallpaper"></div>
+
 <div id="clock-wrapper">
   <svg id="clock-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
-    <g id="ticks-layer"></g>
-    <g id="numbers-layer"></g>
+    <defs>
+      <!-- Exact soft directional shadow matching your reference image -->
+      <filter id="dial-shadow" x="-25%" y="-25%" width="150%" height="150%">
+        <feDropShadow dx="4" dy="7" stdDeviation="4.5" flood-color="#000000" flood-opacity="0.34"/>
+      </filter>
+      <filter id="hand-shadow" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="3" dy="6" stdDeviation="3.2" flood-color="#000000" flood-opacity="0.40"/>
+      </filter>
+    </defs>
 
-    <!-- Hour Hand -->
-    <g id="hour-hand" transform="translate(200, 200)">
-      <polygon points="0,22 -7,0 -1.5,-108 1.5,-108 7,0" fill="#0d0d0d"/>
-      <line x1="0" y1="0" x2="0" y2="-104" stroke="#444" stroke-width="0.8"/>
+    <!-- Ticks & Numbers with authentic shadow -->
+    <g filter="url(#dial-shadow)">
+      <g id="ticks-layer"></g>
+      <g id="numbers-layer"></g>
     </g>
 
-    <!-- Minute Hand -->
-    <g id="minute-hand" transform="translate(200, 200)">
-      <polygon points="0,28 -5.5,0 -1,-148 1,-148 5.5,0" fill="#141414"/>
-      <line x1="0" y1="0" x2="0" y2="-144" stroke="#666" stroke-width="0.8"/>
-    </g>
+    <!-- Hands with 3D split-facet shading matching the image -->
+    <g filter="url(#hand-shadow)">
+      <!-- Hour Hand (3D two-tone black/charcoal faceted needle) -->
+      <g id="hour-hand" transform="translate(200, 200)">
+        <polygon points="0,24 -7.5,0 0,-112" fill="#090909"/>
+        <polygon points="0,24 7.5,0 0,-112" fill="#464646"/>
+      </g>
 
-    <!-- Second Hand -->
-    <g id="second-hand" transform="translate(200, 200)">
-      <polygon points="0,34 -2.6,0 -0.7,-156 0.7,-156 2.6,0" fill="#e11919"/>
-      <circle cx="0" cy="0" r="6.5" fill="#e11919"/>
-      <circle cx="0" cy="0" r="2.2" fill="#ffffff"/>
+      <!-- Minute Hand (Longer 3D two-tone faceted needle) -->
+      <g id="minute-hand" transform="translate(200, 200)">
+        <polygon points="0,30 -5.5,0 0,-152" fill="#141414"/>
+        <polygon points="0,30 5.5,0 0,-152" fill="#5a5a5a"/>
+      </g>
+
+      <!-- Center Cap -->
+      <circle cx="200" cy="200" r="8" fill="#181818"/>
+
+      <!-- Red Second Hand with Red Ring & White Center Dot -->
+      <g id="second-hand" transform="translate(200, 200)">
+        <polygon points="0,36 -2.4,0 -0.6,-158 0.6,-158 2.4,0" fill="#e11b1b"/>
+        <circle cx="0" cy="0" r="6.5" fill="#e11b1b"/>
+        <circle cx="0" cy="0" r="2.6" fill="#f5f5f5"/>
+      </g>
     </g>
   </svg>
 </div>
 
 <div id="controls">
-  <span>Size</span>
-  <input type="range" id="size-slider" min="120" max="420" value="280">
-  <button id="lock-btn">Lock</button>
+  <button id="choose-btn" class="ctrl-btn" type="button">🖼️ Wallpaper</button>
+  <input type="file" id="file-input" accept="image/*">
+  <input type="range" id="size-slider" min="140" max="420" value="300">
+  <button id="lock-btn" class="ctrl-btn" type="button">Done ✕</button>
 </div>
 
 <script>
+  const bgWallpaper = document.getElementById('bg-wallpaper');
   const ticksLayer = document.getElementById('ticks-layer');
   const numbersLayer = document.getElementById('numbers-layer');
   const wrapper = document.getElementById('clock-wrapper');
   const controls = document.getElementById('controls');
+  const chooseBtn = document.getElementById('choose-btn');
+  const fileInput = document.getElementById('file-input');
   const sizeSlider = document.getElementById('size-slider');
   const lockBtn = document.getElementById('lock-btn');
 
@@ -147,7 +190,7 @@
   const minuteHand = document.getElementById('minute-hand');
   const secondHand = document.getElementById('second-hand');
 
-  // 1. Generate 60 Ticks & 12 Numbers matching reference image
+  // 1. Exact Ticks & Numbers matching the reference image
   const cx = 200, cy = 200;
   for (let i = 0; i < 60; i++) {
     const angle = i * 6;
@@ -155,19 +198,19 @@
     const tick = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     
     if (isHour) {
-      tick.setAttribute('x', cx - 4.2);
-      tick.setAttribute('y', 16);
-      tick.setAttribute('width', 8.4);
-      tick.setAttribute('height', 24);
-      tick.setAttribute('rx', 4.2);
-      tick.setAttribute('fill', '#0d0d0d');
+      tick.setAttribute('x', cx - 4.4);
+      tick.setAttribute('y', 14);
+      tick.setAttribute('width', 8.8);
+      tick.setAttribute('height', 25);
+      tick.setAttribute('rx', 4.4);
+      tick.setAttribute('fill', '#090909');
     } else {
-      tick.setAttribute('x', cx - 1.8);
-      tick.setAttribute('y', 20);
-      tick.setAttribute('width', 3.6);
+      tick.setAttribute('x', cx - 1.7);
+      tick.setAttribute('y', 19);
+      tick.setAttribute('width', 3.4);
       tick.setAttribute('height', 16);
-      tick.setAttribute('rx', 1.8);
-      tick.setAttribute('fill', '#4a4a4a');
+      tick.setAttribute('rx', 1.7);
+      tick.setAttribute('fill', '#4b4b4b');
     }
     tick.setAttribute('transform', `rotate(${angle} ${cx} ${cy})`);
     ticksLayer.appendChild(tick);
@@ -187,7 +230,7 @@
     numbersLayer.appendChild(text);
   }
 
-  // 2. Smooth 60fps Real-Time Clock Loop (Zero-Lag)
+  // 2. Smooth 60fps Live Clock Movement
   function updateClock() {
     const now = new Date();
     const ms = now.getMilliseconds();
@@ -203,17 +246,21 @@
   }
   requestAnimationFrame(updateClock);
 
-  // 3. Drag, Resize & Auto-Save State
+  // 3. Load & Save Position, Size, Lock & Custom Wallpaper
   let state = {
     x: window.innerWidth / 2,
-    y: window.innerHeight * 0.38,
-    size: 280,
+    y: window.innerHeight * 0.42,
+    size: 300,
     locked: false
   };
 
   try {
-    const saved = JSON.parse(localStorage.getItem('clock_wp_state'));
+    const saved = JSON.parse(localStorage.getItem('clock_wp_v3'));
     if (saved) state = { ...state, ...saved };
+    const savedImg = localStorage.getItem('clock_wp_bg_v3');
+    if (savedImg) {
+      bgWallpaper.style.backgroundImage = `url(${savedImg})`;
+    }
   } catch (e) {}
 
   function applyState() {
@@ -234,12 +281,51 @@
 
   function saveState() {
     try {
-      localStorage.setItem('clock_wp_state', JSON.stringify(state));
+      localStorage.setItem('clock_wp_v3', JSON.stringify(state));
     } catch (e) {}
   }
 
   applyState();
 
+  // 4. Choose Wallpaper Button
+  chooseBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    fileInput.click();
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const maxDim = 1920;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        bgWallpaper.style.backgroundImage = `url(${dataUrl})`;
+        try {
+          localStorage.setItem('clock_wp_bg_v3', dataUrl);
+        } catch (err) {}
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // 5. Resize & Hide Controls Completely
   sizeSlider.addEventListener('input', (e) => {
     state.size = parseInt(e.target.value, 10);
     wrapper.style.width = state.size + 'px';
@@ -247,17 +333,27 @@
     saveState();
   });
 
-  lockBtn.addEventListener('click', () => {
+  function lockAndHide(e) {
+    if (e) e.stopPropagation();
     state.locked = true;
     applyState();
     saveState();
+  }
+
+  lockBtn.addEventListener('click', lockAndHide);
+  lockBtn.addEventListener('touchend', lockAndHide);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !state.locked) {
+      lockAndHide();
+    }
   });
 
-  // Double tap clock to unlock controls anytime
+  // 6. Drag Clock Anywhere & Double-Tap to Edit Again
   let lastTap = 0;
   wrapper.addEventListener('pointerdown', (e) => {
     const now = Date.now();
-    if (now - lastTap < 300) {
+    if (now - lastTap < 350) {
       state.locked = !state.locked;
       applyState();
       saveState();
